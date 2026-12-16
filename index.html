@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FX Lab – what does it cost in AUD?</title>
+<meta name="description" content="Convert foreign prices into Australian dollars, with likely retail rates and card fees.">
+<meta name="theme-color" content="#0b5cad">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FX Lab">
+<style>
+  :root{--bg:#f5f6f8;--card:#fff;--ink:#1b1f24;--muted:#5b6470;--line:#dde1e6;--accent:#0b5cad;--accentInk:#fff;--good:#1d7a3a;--warn:#9a5b00;--chip:#eef2f7;--hero:#0b5cad;--heroInk:#fff}
+  @media (prefers-color-scheme:dark){:root{--bg:#111418;--card:#1b2026;--ink:#e8ebef;--muted:#a3acb7;--line:#2e353d;--accent:#5aa2ef;--accentInk:#0b1520;--good:#6fd08f;--warn:#f0b35a;--chip:#252c34;--hero:#163a61;--heroInk:#fff}}
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  main{max-width:560px;margin:0 auto;padding:12px}
+  header{display:flex;align-items:center;gap:8px;margin:4px 2px 10px}
+  header h1{font-size:1.15rem;margin:0;flex:1}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+  .card h2{font-size:1rem;margin:0 0 8px}
+  label{display:block;font-size:.85rem;color:var(--muted);margin:8px 0 4px}
+  select,input[type=text]{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+  .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 130px;min-width:0}
+  .btn{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:10px;padding:8px 12px;font:inherit;cursor:pointer;min-height:40px}
+  .btn:disabled{opacity:.6}
+  button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .muted{color:var(--muted);font-size:.85rem}
+  .msg{font-size:.88rem;margin:6px 0 0}.msg.err{color:var(--warn)}.msg.ok{color:var(--good)}
+
+  /* Hero converter */
+  .hero{background:var(--hero);color:var(--heroInk);border:0}
+  .hero label{color:rgba(255,255,255,.85)}
+  .amtWrap{display:flex;align-items:center;background:rgba(255,255,255,.12);border-radius:14px;padding:4px 12px}
+  .amtWrap span{font-size:1.2rem;font-weight:600;opacity:.9;white-space:nowrap}
+  #amt{background:transparent;border:0;color:var(--heroInk);font-size:2.2rem;font-weight:700;padding:6px 8px;text-align:right;min-width:0}
+  #amt::placeholder{color:rgba(255,255,255,.5)}
+  #amt:focus-visible{outline:none}
+  .amtWrap:focus-within{box-shadow:0 0 0 3px rgba(255,255,255,.6)}
+  .result{margin-top:12px}
+  .result .about{font-size:.9rem;opacity:.85}
+  .result .aud{font-size:2.4rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;word-break:break-word}
+  .result .range{font-size:.95rem;opacity:.9;margin-top:2px}
+  .hero .msg.err{color:#ffd28a}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .chips button{border:0;background:rgba(255,255,255,.16);color:var(--heroInk);border-radius:999px;padding:6px 12px;font:inherit;font-size:.9rem;cursor:pointer;min-height:36px}
+  .chips button:focus-visible{outline:3px solid #fff}
+  .seg{display:flex;flex-wrap:wrap;gap:6px}
+  .seg button{flex:1 1 30%;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:10px;padding:8px 6px;font:inherit;font-size:.88rem;cursor:pointer;min-height:44px}
+  .seg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accentInk);font-weight:600}
+  .thumb{background:var(--chip);border-radius:10px;padding:8px 10px;margin-top:10px;font-size:.95rem}
+
+  table{width:100%;border-collapse:collapse;font-size:.95rem}
+  th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
+  td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+  th{font-size:.8rem;color:var(--muted);font-weight:600}
+  details{border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
+  summary{cursor:pointer;font-weight:600;padding:6px 0;min-height:36px}
+  .check{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:1rem;color:var(--ink)}
+  .check input{width:20px;height:20px}
+  .hidden{display:none!important}
+  footer{color:var(--muted);font-size:.8rem;text-align:center;padding:4px 0 24px}
+  footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main id="fx">
+  <header>
+    <h1>FX Lab</h1>
+    <label for="country" class="hidden">Country</label>
+    <select id="country" aria-label="Country you're in" style="flex:0 1 210px;width:auto;min-width:0;max-width:62%"></select>
+  </header>
+
+  <!-- 1. The main question: what does this cost me in AUD? -->
+  <section class="card hero" aria-labelledby="heroH">
+    <h2 id="heroH" class="hidden">Convert a price to AUD</h2>
+    <label for="amt">Price</label>
+    <div class="amtWrap">
+      <span id="amtSym">USD</span>
+      <input id="amt" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0" aria-describedby="heroOut">
+    </div>
+    <div class="result" id="heroOut" aria-live="polite">
+      <div class="about" id="aboutLbl">Costs you about</div>
+      <div class="aud" id="audBig">–</div>
+      <div class="range" id="audRange"></div>
+    </div>
+    <div class="chips" id="quick" aria-label="Quick amounts"></div>
+  </section>
+
+  <!-- 2. How are you paying? -->
+  <section class="card">
+    <h2>Paying with</h2>
+    <div class="seg" role="group" aria-label="Payment method" id="methods"></div>
+    <div id="cashRateBox" class="hidden">
+      <label for="cashRate">Rate you got when you bought the cash (<span class="fcode">USD</span> per A$1)</label>
+      <input id="cashRate" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 0.62">
+    </div>
+    <p class="muted" id="methodNote" style="margin:8px 0 0"></p>
+    <div class="thumb" id="thumb"></div>
+
+    <details id="feeDetails">
+      <summary>Card fees and margins</summary>
+      <label class="check"><input type="checkbox" id="feeOn"> My card charges a foreign transaction fee</label>
+      <div class="row">
+        <div><label for="feePct">Card fee (%)</label><input id="feePct" type="text" inputmode="decimal"></div>
+        <div><label for="atmFee">ATM fee per withdrawal (A$)</label><input id="atmFee" type="text" inputmode="decimal"></div>
+      </div>
+      <div class="chips" style="margin-top:8px">
+        <button type="button" class="btn" data-pct="0">0%</button>
+        <button type="button" class="btn" data-pct="3">3%</button>
+        <button type="button" class="btn" data-pct="3.5">3.5%</button>
+      </div>
+      <div class="row">
+        <div><label for="mLo">Rate margin – best case (%)</label><input id="mLo" type="text" inputmode="decimal"></div>
+        <div><label for="mHi">Rate margin – worst case (%)</label><input id="mHi" type="text" inputmode="decimal"></div>
+      </div>
+      <p class="muted">The margin is how far the rate you get falls below the mid-market rate. Each payment method keeps its own settings. The ATM fee only applies when you choose ATM cash. <button type="button" class="btn" id="resetMethod" style="margin-top:6px">Reset this method</button></p>
+    </details>
+  </section>
+
+  <!-- 3. Cheat sheet -->
+  <section class="card">
+    <h2>Price cheat sheet <span class="muted" id="sheetMethod"></span></h2>
+    <table>
+      <thead><tr><th id="sheetF">USD</th><th class="n">About (A$)</th><th class="n">Range (A$)</th></tr></thead>
+      <tbody id="sheet"></tbody>
+    </table>
+  </section>
+
+  <!-- 4. Leftover cash -->
+  <section class="card">
+    <h2>Leftover cash back to AUD</h2>
+    <div class="row">
+      <div><label for="leftAmt">Cash you have (<span class="fcode">USD</span>)</label><input id="leftAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+      <div><label for="leftWhere">Selling at</label><select id="leftWhere">
+        <option value="shop">Currency exchange shop</option>
+        <option value="bank">Bank</option>
+        <option value="airport">Airport kiosk</option>
+      </select></div>
+    </div>
+    <div id="leftOut" aria-live="polite" style="margin-top:10px"></div>
+  </section>
+
+  <!-- 5. Rates & tips -->
+  <section class="card">
+    <h2>Rates</h2>
+    <div id="midLine" style="font-weight:600">–</div>
+    <div class="row" style="align-items:center;margin-top:4px">
+      <div class="muted" id="updated" aria-live="polite">Loading rates…</div>
+      <div style="flex:0 0 auto"><button type="button" class="btn" id="refresh">Refresh</button></div>
+    </div>
+    <p class="msg" id="status" aria-live="polite"></p>
+    <details>
+      <summary>Travel money tips</summary>
+      <ul class="muted" style="padding-left:18px;margin:6px 0">
+        <li>If a card terminal or ATM offers to charge you in AUD, <b>choose the local currency</b>. If you pick AUD, the merchant uses its own rate, and your bank may still charge its international fee.</li>
+        <li>Fewer, larger ATM withdrawals keep fixed fees down. The ATM's owner may charge its own fee as well.</li>
+        <li>"No commission" exchange booths still make money. The margin is built into the rate on the board.</li>
+        <li>The ranges here are estimates. Treat them as a guide, not a quote.</li>
+      </ul>
+    </details>
+  </section>
+
+  <footer>
+    <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a> · backup: Frankfurter (ECB)<br>
+    Mid-market rates update about once a day. <span id="ver"></span>
+  </footer>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  const APP_VERSION = "1.0.0";
+  const root = document.getElementById("fx");
+  const $ = id => root.querySelector("#" + id);
+  const LS = { settings:"fxlab-settings-v2", rates:"fxlab-rates-v1" };
+  $("ver").textContent = "v" + APP_VERSION;
+
+  const COUNTRIES = [
+    ["Argentina","ARS"],["Austria","EUR"],["Bangladesh","BDT"],["Belgium","EUR"],["Brazil","BRL"],["Brunei","BND"],
+    ["Cambodia","KHR"],["Canada","CAD"],["Chile","CLP"],["China","CNY"],["Colombia","COP"],["Cook Islands","NZD"],
+    ["Croatia","EUR"],["Czech Republic","CZK"],["Denmark","DKK"],["Egypt","EGP"],["Estonia","EUR"],["Fiji","FJD"],
+    ["Finland","EUR"],["France","EUR"],["French Polynesia","XPF"],["Germany","EUR"],["Greece","EUR"],["Hong Kong","HKD"],
+    ["Hungary","HUF"],["Iceland","ISK"],["India","INR"],["Indonesia","IDR"],["Ireland","EUR"],["Israel","ILS"],
+    ["Italy","EUR"],["Japan","JPY"],["Jordan","JOD"],["Kenya","KES"],["Laos","LAK"],["Latvia","EUR"],["Lithuania","EUR"],
+    ["Luxembourg","EUR"],["Macau","MOP"],["Malaysia","MYR"],["Maldives","MVR"],["Malta","EUR"],["Mauritius","MUR"],
+    ["Mexico","MXN"],["Morocco","MAD"],["Myanmar","MMK"],["Nepal","NPR"],["Netherlands","EUR"],["New Caledonia","XPF"],
+    ["New Zealand","NZD"],["Norway","NOK"],["Pakistan","PKR"],["Papua New Guinea","PGK"],["Peru","PEN"],
+    ["Philippines","PHP"],["Poland","PLN"],["Portugal","EUR"],["Qatar","QAR"],["Romania","RON"],["Samoa","WST"],
+    ["Saudi Arabia","SAR"],["Singapore","SGD"],["Slovakia","EUR"],["Slovenia","EUR"],["Solomon Islands","SBD"],
+    ["South Africa","ZAR"],["South Korea","KRW"],["Spain","EUR"],["Sri Lanka","LKR"],["Sweden","SEK"],
+    ["Switzerland","CHF"],["Taiwan","TWD"],["Thailand","THB"],["Tonga","TOP"],["Türkiye","TRY"],
+    ["United Arab Emirates","AED"],["United Kingdom","GBP"],["United States","USD"],["Vanuatu","VUV"],["Vietnam","VND"]
+  ];
+
+  // Ways a traveller pays. lo/hi = rate margin below mid-market (%). fee = uses card fee. atm = adds ATM fee.
+  const METHODS = {
+    card:   {label:"Card", lo:0, hi:1, fee:true, atm:false,
+             note:"Visa/Mastercard conversion is close to mid-market. Your bank's foreign transaction fee goes on top."},
+    nofee:  {label:"Travel card / app", lo:0.2, hi:1.5, fee:false, atm:false,
+             note:"Fee-free cards and apps such as Wise or Revolut. Check your plan for weekend or withdrawal limits."},
+    atm:    {label:"ATM cash", lo:0, hi:1, fee:true, atm:true,
+             note:"Network rate plus your card fee. The ATM fee is spread over this amount, so it assumes one withdrawal of this size."},
+    cash:   {label:"Cash from home", lo:2, hi:7, fee:false, atm:false,
+             note:"Cash bought in Australia from a bank or exchange shop. Enter the rate you got for an exact answer."}
+  };
+  const LEFT = { shop:{lo:2,hi:5}, bank:{lo:3,hi:7}, airport:{lo:8,hi:15} };
+
+  function freshMethodSettings(){
+    const o = {}; for (const k in METHODS) o[k] = {lo:METHODS[k].lo, hi:METHODS[k].hi}; return o;
+  }
+  const defaults = { country:"United States|USD", method:"card", m:freshMethodSettings(),
+                     feeOn:true, feePct:3, atmFee:0, cashRate:"", amt:"", leftAmt:"", leftWhere:"shop" };
+  let S = Object.assign({}, defaults, load(LS.settings) || {});
+  S.m = Object.assign(freshMethodSettings(), S.m || {});
+  if (!METHODS[S.method]) S.method = "card";
+  if (!LEFT[S.leftWhere]) S.leftWhere = "shop";
+  let RATES = null;
+
+  function load(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }
+  function save(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  const saveS = () => save(LS.settings, S);
+  const F = () => S.country.split("|")[1] || "USD";
+
+  // Parse user-typed numbers: allow commas, spaces, leading currency symbols.
+  function parse(v){
+    const s = String(v == null ? "" : v).replace(/[\s,_]/g,"").replace(/^[^\d.\-]+/,"");
+    if (s === "") return NaN;
+    const x = Number(s);
+    return isFinite(x) ? x : NaN;
+  }
+  function clamp(v,min,max,fb){ const x = parse(v); return isFinite(x) ? Math.min(max, Math.max(min, x)) : fb; }
+  function aud(v){
+    if (!isFinite(v)) return "–";
+    const d = Math.abs(v) < 1 ? 2 : Math.abs(v) >= 1000 ? 0 : 2;
+    return "A$" + v.toLocaleString("en-AU",{minimumFractionDigits:d,maximumFractionDigits:d});
+  }
+  function fx(v, cur){
+    if (!isFinite(v)) return "–";
+    try { return new Intl.NumberFormat("en-AU",{style:"currency",currency:cur,currencyDisplay:"code"}).format(v).replace(/\u00a0/g," "); }
+    catch(e){ return cur + " " + v.toLocaleString("en-AU"); }
+  }
+  function plain(v){ return v.toLocaleString("en-AU",{maximumFractionDigits:2}); }
+  function rateFmt(v){
+    if (!isFinite(v) || v<=0) return "–";
+    const d = v >= 100 ? 2 : v >= 1 ? 4 : 6;
+    return v.toLocaleString("en-AU",{minimumFractionDigits:d,maximumFractionDigits:d});
+  }
+  function esc(s){ return String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+  // ---------- Build controls ----------
+  const cSel = $("country");
+  COUNTRIES.forEach(([n,c])=>{ const o=document.createElement("option"); o.value=n+"|"+c; o.textContent=n+" ("+c+")"; cSel.appendChild(o); });
+  if (![...cSel.options].some(o=>o.value===S.country)) S.country = defaults.country;
+  cSel.value = S.country;
+
+  const mWrap = $("methods");
+  Object.entries(METHODS).forEach(([k,v])=>{
+    const b=document.createElement("button"); b.type="button"; b.dataset.m=k; b.textContent=v.label;
+    b.addEventListener("click", ()=>{ S.method=k; saveS(); syncInputs(); render(); });
+    mWrap.appendChild(b);
+  });
+
+  function syncInputs(){
+    const m = S.m[S.method];
+    $("mLo").value = m.lo; $("mHi").value = m.hi;
+    $("feeOn").checked = !!S.feeOn; $("feePct").value = S.feePct; $("atmFee").value = S.atmFee;
+    $("cashRate").value = S.cashRate; $("amt").value = S.amt; $("leftAmt").value = S.leftAmt; $("leftWhere").value = S.leftWhere;
+  }
+  syncInputs();
+
+  // ---------- Events ----------
+  cSel.addEventListener("change", ()=>{ S.country=cSel.value; S.cashRate=""; $("cashRate").value=""; saveS(); render(); });
+  $("amt").addEventListener("input", e=>{ S.amt=e.target.value; saveS(); render(); });
+  $("amt").addEventListener("keydown", e=>{ if (e.key==="Enter") e.target.blur(); });
+  $("cashRate").addEventListener("input", e=>{ S.cashRate=e.target.value; saveS(); render(); });
+  ["mLo","mHi"].forEach(id=>$(id).addEventListener("input", ()=>{
+    S.m[S.method] = { lo:clamp($("mLo").value,0,30,0), hi:clamp($("mHi").value,0,30,0) }; saveS(); render();
+  }));
+  $("feeOn").addEventListener("change", e=>{ S.feeOn=e.target.checked; saveS(); render(); });
+  $("feePct").addEventListener("input", e=>{ S.feePct=clamp(e.target.value,0,10,0); saveS(); render(); });
+  $("atmFee").addEventListener("input", e=>{ S.atmFee=clamp(e.target.value,0,100,0); saveS(); render(); });
+  root.querySelectorAll("[data-pct]").forEach(b=>b.addEventListener("click", ()=>{
+    S.feePct=parseFloat(b.dataset.pct); S.feeOn=true; saveS(); syncInputs(); render();
+  }));
+  $("resetMethod").addEventListener("click", ()=>{ S.m[S.method]={lo:METHODS[S.method].lo,hi:METHODS[S.method].hi}; saveS(); syncInputs(); render(); });
+  $("leftAmt").addEventListener("input", e=>{ S.leftAmt=e.target.value; saveS(); render(); });
+  $("leftWhere").addEventListener("change", e=>{ S.leftWhere=e.target.value; saveS(); render(); });
+  $("refresh").addEventListener("click", ()=>getRates(true));
+
+  // ---------- Rates ----------
+  async function fromERAPI(){
+    const r = await fetch("https://open.er-api.com/v6/latest/AUD", {cache:"no-store"});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const d = await r.json();
+    if (d.result !== "success" || !d.rates) throw new Error("Bad response");
+    return { rates:d.rates, updated:d.time_last_update_unix*1000, next:d.time_next_update_unix*1000, source:"ExchangeRate-API" };
+  }
+  async function fromFrankfurter(){
+    const r = await fetch("https://api.frankfurter.dev/v1/latest?base=AUD", {cache:"no-store"});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const d = await r.json();
+    if (!d.rates) throw new Error("Bad response");
+    return { rates:Object.assign({AUD:1}, d.rates), updated:Date.parse(d.date+"T16:00:00Z"), next:Date.now()+6*3600e3, source:"Frankfurter (ECB)" };
+  }
+  async function getRates(force){
+    const cached = load(LS.rates);
+    if (cached && cached.rates) RATES = cached;
+    if (!force && cached && cached.next > Date.now()) { setStatus("",""); render(); return; }
+    render();
+    setStatus("Fetching latest rates…",""); $("refresh").disabled = true;
+    try {
+      let d; try { d = await fromERAPI(); } catch(e1){ d = await fromFrankfurter(); }
+      RATES = d; save(LS.rates, d); setStatus(force ? "Rates updated." : "", "ok");
+    } catch(e){
+      setStatus(cached ? "Offline or the rate service is unavailable. Using your last saved rates."
+                       : "Couldn't fetch rates. Connect to the internet once and press Refresh. After that the app works offline.", "err");
+    } finally { $("refresh").disabled = false; render(); }
+  }
+  function setStatus(t,c){ const s=$("status"); s.textContent=t; s.className="msg "+(c||""); }
+
+  // ---------- Maths ----------
+  // Returns AUD cost {best, worst, mid, exact} for a foreign amount under the current method.
+  function costAUD(amount, mid){
+    const meth = METHODS[S.method];
+    const fee = (meth.fee && S.feeOn) ? clamp(S.feePct,0,10,0)/100 : 0;
+    const atm = meth.atm ? clamp(S.atmFee,0,100,0) : 0;
+    const midCost = amount / mid;
+    if (S.method === "cash"){
+      const r = parse(S.cashRate);
+      if (isFinite(r) && r > 0) { const c = amount / r; return {best:c, worst:c, mid:midCost, exact:true}; }
+    }
+    let lo = clamp(S.m[S.method].lo,0,30,0)/100, hi = clamp(S.m[S.method].hi,0,30,0)/100;
+    if (hi < lo) { const t=lo; lo=hi; hi=t; }
+    return { best: amount/(mid*(1-lo))*(1+fee) + atm, worst: amount/(mid*(1-hi))*(1+fee) + atm, mid:midCost, exact:false };
+  }
+
+  // Cheat-sheet steps scaled to the currency (e.g. 1,5,10… for USD; 100,500,1000… for JPY).
+  function steps(mid){
+    const unit = Math.pow(10, Math.max(0, Math.round(Math.log10(mid))));
+    return [1,5,10,20,50,100,200,500].map(x=>x*unit);
+  }
+  function thumbRule(perUnitAUD, cur){
+    // perUnitAUD = AUD cost of 1 foreign unit (central estimate)
+    if (perUnitAUD >= 0.2){
+      return "Rule of thumb: <b>multiply " + esc(cur) + " prices by " + perUnitAUD.toFixed(2) + "</b> to get A$.";
+    }
+    const div = 1/perUnitAUD;
+    const sig = div >= 1000 ? Math.round(div/10)*10 : div >= 100 ? Math.round(div) : Math.round(div*10)/10;
+    return "Rule of thumb: <b>divide " + esc(cur) + " prices by " + sig.toLocaleString("en-AU") + "</b> to get A$.";
+  }
+
+  // ---------- Render ----------
+  function render(){
+    const cur = F(), meth = METHODS[S.method];
+    $("amtSym").textContent = cur;
+    root.querySelectorAll(".fcode").forEach(e=>e.textContent=cur);
+    $("sheetF").textContent = cur;
+    mWrap.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.m===S.method));
+    $("cashRateBox").classList.toggle("hidden", S.method!=="cash");
+    $("methodNote").textContent = meth.note;
+    $("sheetMethod").textContent = "· " + meth.label.toLowerCase();
+    $("aboutLbl").textContent = "Costs you about (" + meth.label.toLowerCase() + ")";
+
+    if (!RATES){
+      $("audBig").textContent = "–"; $("audRange").textContent = "Waiting for rates…";
+      $("updated").textContent = "No rates saved yet."; $("thumb").textContent = ""; $("sheet").innerHTML = ""; $("leftOut").innerHTML = "";
+      return;
+    }
+    const ageH = (Date.now() - RATES.updated)/3600e3;
+    $("updated").innerHTML = esc(RATES.source) + ", " + esc(new Date(RATES.updated).toLocaleString("en-AU",{dateStyle:"medium",timeStyle:"short"})) +
+      (ageH > 48 ? ' <span style="color:var(--warn)">(' + Math.floor(ageH/24) + " days old)</span>" : "");
+
+    const mid = RATES.rates[cur];
+    if (!(mid > 0)){
+      $("audBig").textContent = "–"; $("audRange").textContent = cur + " isn't available from the rate service.";
+      $("midLine").textContent = "–"; $("thumb").textContent=""; $("sheet").innerHTML=""; $("leftOut").innerHTML=""; return;
+    }
+    $("midLine").textContent = "Mid-market: 1 " + cur + " = A$" + rateFmt(1/mid) + "  ·  A$1 = " + rateFmt(mid) + " " + cur;
+
+    // Quick chips
+    const st = steps(mid), q = $("quick"); q.innerHTML = "";
+    [st[2], st[3], st[4], st[5], st[7]].forEach(v=>{
+      const b=document.createElement("button"); b.type="button"; b.textContent=plain(v);
+      b.setAttribute("aria-label", "Set price to " + plain(v) + " " + cur);
+      b.addEventListener("click", ()=>{ S.amt=String(v); $("amt").value=plain(v); saveS(); render(); });
+      q.appendChild(b);
+    });
+
+    // Rule of thumb (per-price cost, so the ATM fee is left out)
+    const keepAtm = S.atmFee; S.atmFee = 0;
+    const one = costAUD(1, mid);
+    S.atmFee = keepAtm;
+    $("thumb").innerHTML = thumbRule((one.best+one.worst)/2, cur);
+
+    // Hero
+    const raw = String(S.amt).trim(), a = parse(raw);
+    if (raw === "") { $("audBig").textContent = "A$0.00"; $("audRange").textContent = "Type a price in " + cur + ", or tap an amount below."; }
+    else if (!isFinite(a)) { $("audBig").textContent = "–"; $("audRange").innerHTML = '<span class="msg err">Numbers only, please.</span>'; }
+    else if (a <= 0) { $("audBig").textContent = "–"; $("audRange").innerHTML = '<span class="msg err">Enter a price above zero.</span>'; }
+    else if (a > 1e13) { $("audBig").textContent = "–"; $("audRange").innerHTML = '<span class="msg err">That amount is too large.</span>'; }
+    else {
+      const c = costAUD(a, mid);
+      if (c.exact){
+        $("audBig").textContent = aud(c.best);
+        $("audRange").textContent = "At the rate you bought at. Mid-market today: " + aud(c.mid) + ".";
+      } else {
+        $("audBig").textContent = aud((c.best+c.worst)/2);
+        $("audRange").textContent = "Likely " + aud(c.best) + " – " + aud(c.worst) + " · mid-market " + aud(c.mid);
+      }
+    }
+
+    // Cheat sheet (ATM fee excluded – it's per withdrawal, not per price)
+    const saveAtm = S.atmFee; S.atmFee = 0;
+    $("sheet").innerHTML = st.map(v=>{
+      const c = costAUD(v, mid);
+      const range = c.exact ? "exact" : aud(c.best) + " – " + aud(c.worst);
+      return "<tr><td>" + esc(plain(v)) + '</td><td class="n"><b>' + esc(aud((c.best+c.worst)/2)) + '</b></td><td class="n muted">' + esc(range) + "</td></tr>";
+    }).join("");
+    S.atmFee = saveAtm;
+
+    // Leftover cash
+    const lr = String(S.leftAmt).trim(), la = parse(lr), out = $("leftOut");
+    if (lr === "") out.innerHTML = '<p class="muted" style="margin:0">Enter how much ' + esc(cur) + " you're bringing home.</p>";
+    else if (!isFinite(la) || la <= 0) out.innerHTML = '<p class="msg err">Enter an amount above zero.</p>';
+    else if (la > 1e13) out.innerHTML = '<p class="msg err">That amount is too large.</p>';
+    else {
+      const L = LEFT[S.leftWhere], m = la/mid;
+      const best = m*(1-L.lo/100), worst = m*(1-L.hi/100);
+      out.innerHTML = '<div style="font-size:1.5rem;font-weight:700">' + esc(aud((best+worst)/2)) + '</div>' +
+        '<div class="muted">Likely ' + esc(aud(worst)) + " – " + esc(aud(best)) + " · mid-market " + esc(aud(m)) +
+        ". Banks and exchange shops often won't take coins.</div>";
+    }
+  }
+
+  render();
+  getRates(false);
+  // Refresh when the app comes back to the foreground, if rates are due.
+  document.addEventListener("visibilitychange", ()=>{ if (!document.hidden && RATES && RATES.next < Date.now()) getRates(false); });
+
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    navigator.serviceWorker.register("sw.js").catch(()=>{});
+  }
+})();
+</script>
+</body>
+</html>
